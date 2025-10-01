@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Lluvia Matrix Personalizable</title>
+<style>
+  body, html { margin:0; padding:0; height:100%; overflow:hidden; background:black; font-family:monospace; }
+  canvas { display:block; }
+  #controls {
+    position: fixed; top:10px; left:10px; background:rgba(0,0,0,0.7); padding:10px; border-radius:8px;
+    color:white; z-index:100; width:180px;
+  }
+  #controls label { font-size:12px; }
+  #controls input, #controls select { margin:3px 0; width:100%; font-size:12px; padding:2px 4px; box-sizing:border-box; }
+  #controls input[type="text"] { height:20px; }
+  #controls input[type="color"], #controls select { height:25px; }
+</style>
+</head>
+<body>
+
+<div id="controls">
+  <label>Conjunto 1:</label>
+  <input type="text" id="charsInput1" value="1,0">
+  <label>Conjunto 2:</label>
+  <input type="text" id="charsInput2" value="@,#">
+  <label>Color:</label>
+  <input type="color" id="colorInput" value="#00FF00">
+  <label>Modo:</label>
+  <select id="modeSelect">
+    <option value="normal">Normal</option>
+    <option value="rainbow">Rainbow</option>
+  </select>
+</div>
+
+<canvas id="matrixCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('matrixCanvas');
+const ctx = canvas.getContext('2d');
+
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+const fontSize = 20;
+let columns = Math.floor(width / fontSize);
+let drops = Array(columns).fill(0);
+
+let chars1 = ['1','0'];
+let chars2 = ['@','#'];
+let color = '#00FF00';
+let mode = 'normal';
+
+// Leer parámetros de la URL
+function getParams() {
+  const params = new URLSearchParams(window.location.search);
+  if(params.get('chars1')) chars1 = params.get('chars1').split(',').map(c=>c.trim()).filter(c=>c);
+  if(params.get('chars2')) chars2 = params.get('chars2').split(',').map(c=>c.trim()).filter(c=>c);
+  if(params.get('color')) color = params.get('color');
+  if(params.get('mode')) mode = params.get('mode');
+}
+getParams();
+
+// Actualizar inputs con los valores iniciales
+document.getElementById('charsInput1').value = chars1.join(',');
+document.getElementById('charsInput2').value = chars2.join(',');
+document.getElementById('colorInput').value = color;
+document.getElementById('modeSelect').value = mode;
+
+// Rainbow
+function rainbowColor(i,total){return `hsl(${(i*360/total)%360},100%,50%)`;}
+
+// Dibujar
+function draw() {
+  ctx.fillStyle='rgba(0,0,0,0.05)';
+  ctx.fillRect(0,0,width,height);
+  ctx.font=fontSize+'px monospace';
+  for(let i=0;i<drops.length;i++){
+    const chars = Math.random()>0.5 ? chars1 : chars2;
+    const text = chars[Math.floor(Math.random()*chars.length)];
+    ctx.fillStyle = mode==='rainbow' ? rainbowColor(drops[i],height/fontSize) : color;
+    ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+    if(drops[i]*fontSize>height && Math.random()>0.975) drops[i]=0;
+    drops[i]++;
+  }
+}
+
+// Inputs
+document.getElementById('charsInput1').addEventListener('input', e => { chars1=e.target.value.split(',').map(c=>c.trim()).filter(c=>c); });
+document.getElementById('charsInput2').addEventListener('input', e => { chars2=e.target.value.split(',').map(c=>c.trim()).filter(c=>c); });
+document.getElementById('colorInput').addEventListener('input', e => { color=e.target.value; });
+document.getElementById('modeSelect').addEventListener('change', e => { mode=e.target.value; });
+
+// Ajuste pantalla
+window.addEventListener('resize', ()=>{
+  width=canvas.width=window.innerWidth;
+  height=canvas.height=window.innerHeight;
+  columns=Math.floor(width/fontSize);
+  drops=Array(columns).fill(0);
+});
+
+setInterval(draw,50);
+
+// Función para generar enlace compartible
+function generateLink() {
+  const link = `${window.location.origin}${window.location.pathname}?chars1=${encodeURIComponent(chars1.join(','))}&chars2=${encodeURIComponent(chars2.join(','))}&color=${encodeURIComponent(color)}&mode=${encodeURIComponent(mode)}`;
+  prompt("Copia este enlace para compartirlo:", link);
+}
+
+// Botón para compartir
+const shareBtn = document.createElement('button');
+shareBtn.innerText = 'Compartir configuración';
+shareBtn.style.position = 'absolute';
+shareBtn.style.bottom = '10px';
+shareBtn.style.left = '10px';
+shareBtn.style.fontSize = '12px';
+shareBtn.style.padding = '3px 5px';
+shareBtn.onclick = generateLink;
+document.body.appendChild(shareBtn);
+</script>
+
+</body>
+</html>
